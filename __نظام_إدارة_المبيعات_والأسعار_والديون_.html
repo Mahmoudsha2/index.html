@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة المبيعات والأسعار والديون</title>
+    <style>
+        /* Design Tokens & Color Palette */
+        :root {
+            --primary: #2563eb;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --warning: #d97706;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #1e293b;
+        }
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            position: relative;
+        }
+        .sync-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 6px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.16);
+            font-size: 0.78rem;
+            font-weight: 500;
+        }
+        .sync-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4ade80;
+            display: inline-block;
+        }
+        /* Sticky Navigation Tabs */
+        nav {
+            display: flex;
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        nav button {
+            flex: 1;
+            padding: 12px 5px;
+            border: none;
+            background: none;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #64748b;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+        }
+        nav button.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+        /* Layout & Cards */
+        .container { max-width: 900px; margin: 15px auto; padding: 0 12px; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .card {
+            background: var(--card);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        h3 { margin-top: 0; font-size: 1.1rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 0.95rem;
+        }
+        button.btn {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 6px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.95rem;
+        }
+        .btn-primary { background: var(--primary); }
+        .btn-success { background: var(--success); }
+        .btn-danger { background: var(--danger); }
+        .btn-warning { background: var(--warning); }
+        .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
+        /* Backup Bar */
+        .backup-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .backup-bar .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        /* Tables */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+        th, td { padding: 10px 6px; text-align: right; border-bottom: 1px solid #e2e8f0; }
+        th { background: #f8fafc; }
+        /* Statistics Cards */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .stat-box {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .stat-box .num { font-size: 1.4rem; font-weight: bold; margin-top: 5px; }
+        .badge {
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            color: white;
+            font-weight: bold;
+        }
+        .bg-cash { background: var(--success); }
+        .bg-debt { background: var(--danger); }
+        /* Custom Modal Dialog Styles */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.5);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-box {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            width: 100%;
+            max-width: 360px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+        .modal-box p { margin: 0 0 15px; font-size: 1rem; color: var(--text); }
+        .modal-box input { margin-bottom: 15px; }
+        .modal-actions { display: flex; gap: 10px; justify-content: center; }
+        .modal-actions button { flex: 1; }
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: #1e293b;
+            color: white;
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            z-index: 200;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div>نظام إدارة المبيعات والأسعار والديون</div>
+    <div class="sync-status">
+        <span class="sync-dot"></span>
+        <span>حفظ محلي تلقائي (بدون إنترنت أو جيميل)</span>
+    </div>
+</header>
+
+<nav>
+    <button class="active" onclick="showTab('sales', this)">المبيعات</button>
+    <button onclick="showTab('products', this)">المنتجات والأسعار</button>
+    <button onclick="showTab('debts', this)">الديون</button>
+</nav>
+
+<div class="container">
+    <!-- Local Backup & Restore Bar -->
+    <div class="card backup-bar">
+        <div style="font-size:0.9rem; font-weight:600;">النسخ الاحتياطي للملفات (على جهازك)</div>
+        <div class="actions">
+            <button class="btn btn-primary btn-sm" onclick="exportBackup()">حفظ نسخة على الجهاز (JSON)</button>
+            <button class="btn btn-warning btn-sm" onclick="triggerImport()">استرجاع نسخة من الجهاز</button>
+            <input type="file" id="importFileInput" accept=".json" style="display:none;" onchange="importBackup(event)">
+        </div>
+    </div>
+
+    <!-- Live Statistics Cards -->
+    <div class="stats">
+        <div class="stat-box"><div>إجمالي المبيعات</div><div class="num" style="color: var(--primary);" id="statTotalSales">0</div></div>
+        <div class="stat-box"><div>المقبوض (نقداً)</div><div class="num" style="color: var(--success);" id="statCash">0</div></div>
+        <div class="stat-box"><div>الديون المتبقية</div><div class="num" style="color: var(--danger);" id="statDebts">0</div></div>
+    </div>
+
+    <!-- 1. Sales Tab -->
+    <div id="sales" class="tab-content active">
+        <div class="card">
+            <h3>تسجيل عملية بيع جديدة</h3>
+            <div class="form-grid">
+                <select id="saleProduct" onchange="updateSalePrice()"><option value="">-- اختر المنتج --</option></select>
+                <input type="number" id="salePrice" placeholder="السعر" min="0" step="any">
+                <input type="number" id="saleQty" placeholder="الكمية" value="1" min="1">
+                <select id="saleType" onchange="toggleCustomerField()"><option value="cash">بيع نقدي</option><option value="debt">آجل (دين)</option></select>
+                <input type="text" id="saleCustomer" placeholder="اسم العميل (للدين)" style="display:none;">
+            </div>
+            <button class="btn btn-success" style="width:100%;" onclick="addSale()">إتمام البيع</button>
+        </div>
+        <div class="card">
+            <h3>سجل المبيعات</h3>
+            <div style="overflow-x:auto;">
+                <table>
+                    <thead><tr><th>المنتج</th><th>الكمية</th><th>الإجمالي</th><th>النوع</th><th>التاريخ</th><th>حذف</th></tr></thead>
+                    <tbody id="salesTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Products & Prices Tab -->
+    <div id="products" class="tab-content">
+        <div class="card">
+            <h3>إضافة / تعديل منتج</h3>
+            <div class="form-grid">
+                <input type="text" id="prodName" placeholder="اسم المنتج">
+                <input type="number" id="prodCost" placeholder="سعر الشراء (اختياري)" min="0" step="any">
+                <input type="number" id="prodPrice" placeholder="سعر البيع" min="0" step="any">
+            </div>
+            <button class="btn btn-primary" style="width:100%;" onclick="addProduct()">حفظ المنتج</button>
+        </div>
+        <div class="card">
+            <h3>قائمة الأسعار</h3>
+            <div style="overflow-x:auto;">
+                <table>
+                    <thead><tr><th>المنتج</th><th>سعر الشراء</th><th>سعر البيع</th><th>الربح</th><th>إجراء</th></tr></thead>
+                    <tbody id="productsTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Debts Tab -->
+    <div id="debts" class="tab-content">
+        <div class="card">
+            <h3>العملاء والديون المستحقة</h3>
+            <div style="overflow-x:auto;">
+                <table>
+                    <thead><tr><th>اسم العميل</th><th>المبلغ المتبقي</th><th>تسديد دفعة</th></tr></thead>
+                    <tbody id="debtsTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Custom Modal Box -->
+<div id="customModal" class="modal-overlay">
+    <div class="modal-box">
+        <p id="modalMessage"></p>
+        <input type="number" id="modalInput" min="0" step="any" placeholder="أدخل المبلغ" style="display:none;">
+        <div class="modal-actions" id="modalActions"></div>
+    </div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+    // Storage keys for persistent local saving in Google Chrome
+    const STORAGE_KEY = 'sales_app_offline_data_v1';
+
+    let products = [];
+    let sales = [];
+    let debts = [];
+
+    // Generate a simple unique ID
+    function makeId() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    // Load data from localStorage
+    function loadData() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            products = Array.isArray(parsed.products) ? parsed.products : [];
+            sales = Array.isArray(parsed.sales) ? parsed.sales : [];
+            debts = Array.isArray(parsed.debts) ? parsed.debts : [];
+        } catch (err) {
+            console.error('loadData error:', err);
+        }
+    }
+
+    // Save data to localStorage
+    function saveData() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ products, sales, debts }));
+        } catch (err) {
+            console.error('saveData error:', err);
+            showMessage('تعذر الحفظ المحلي. قد تكون مساحة المتصفح ممتلئة.');
+        }
+    }
+
+    // Export all data as a downloadable .json file
+    function exportBackup() {
+        const dataStr = JSON.stringify({ products, sales, debts, exportedAt: new Date().toISOString() }, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateTag = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `sales_backup_${dateTag}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('تم تحميل ملف النسخة الاحتياطية على جهازك');
+    }
+
+    // Trigger file picker for importing backup
+    function triggerImport() {
+        const input = document.getElementById('importFileInput');
+        input.value = '';
+        input.click();
+    }
+
+    // Import data from a .json backup file
+    function importBackup(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const parsed = JSON.parse(e.target.result);
+                if (!Array.isArray(parsed.products) || !Array.isArray(parsed.sales) || !Array.isArray(parsed.debts)) {
+                    showMessage('ملف النسخة الاحتياطية غير صالح.');
+                    return;
+                }
+                showConfirm('سيتم استبدال البيانات الحالية بالنسخة الاحتياطية، هل تريد المتابعة؟', () => {
+                    products = parsed.products;
+                    sales = parsed.sales;
+                    debts = parsed.debts;
+                    saveData();
+                    renderAll();
+                    showToast('تم استرجاع البيانات بنجاح');
+                });
+            } catch (err) {
+                console.error('importBackup error:', err);
+                showMessage('تعذر قراءة الملف. تأكد أنه ملف JSON صحيح.');
+            }
+        };
+        reader.readAsText(file);
+    }
+
+    // Toast notification helper
+    let toastTimer = null;
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    // Custom Modal Helpers
+    function closeModal() {
+        document.getElementById('customModal').classList.remove('show');
+    }
+
+    function showMessage(msg) {
+        document.getElementById('modalMessage').textContent = msg;
+        document.getElementById('modalInput').style.display = 'none';
+        const actions = document.getElementById('modalActions');
+        actions.innerHTML = '<button class="btn btn-primary" onclick="closeModal()">حسناً</button>';
+        document.getElementById('customModal').classList.add('show');
+    }
+
+    function showConfirm(msg, onConfirm) {
+        document.getElementById('modalMessage').textContent = msg;
+        document.getElementById('modalInput').style.display = 'none';
+        const actions = document.getElementById('modalActions');
+        actions.innerHTML = '';
+        const btnYes = document.createElement('button');
+        btnYes.className = 'btn btn-danger';
+        btnYes.textContent = 'تأكيد';
+        btnYes.onclick = () => { closeModal(); onConfirm(); };
+        const btnNo = document.createElement('button');
+        btnNo.className = 'btn';
+        btnNo.style.background = '#64748b';
+        btnNo.textContent = 'إلغاء';
+        btnNo.onclick = closeModal;
+        actions.appendChild(btnYes);
+        actions.appendChild(btnNo);
+        document.getElementById('customModal').classList.add('show');
+    }
+
+    function showPrompt(msg, onSubmit) {
+        document.getElementById('modalMessage').textContent = msg;
+        const input = document.getElementById('modalInput');
+        input.value = '';
+        input.style.display = 'block';
+        const actions = document.getElementById('modalActions');
+        actions.innerHTML = '';
+        const btnOk = document.createElement('button');
+        btnOk.className = 'btn btn-success';
+        btnOk.textContent = 'تسديد';
+        btnOk.onclick = () => { const val = input.value; closeModal(); onSubmit(val); };
+        const btnCancel = document.createElement('button');
+        btnCancel.className = 'btn';
+        btnCancel.style.background = '#64748b';
+        btnCancel.textContent = 'إلغاء';
+        btnCancel.onclick = closeModal;
+        actions.appendChild(btnOk);
+        actions.appendChild(btnCancel);
+        document.getElementById('customModal').classList.add('show');
+        setTimeout(() => input.focus(), 50);
+    }
+
+    // Tab Navigation
+    function showTab(tabId, buttonEl) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
+        const tab = document.getElementById(tabId);
+        if (tab) tab.classList.add('active');
+        if (buttonEl) buttonEl.classList.add('active');
+    }
+
+    function toggleCustomerField() {
+        document.getElementById('saleCustomer').style.display =
+            document.getElementById('saleType').value === 'debt' ? 'block' : 'none';
+    }
+
+    function updateSalePrice() {
+        const id = document.getElementById('saleProduct').value;
+        const prod = products.find(p => p.id === id);
+        if (prod) document.getElementById('salePrice').value = prod.price;
+    }
+
+    function addProduct() {
+        const name = document.getElementById('prodName').value.trim();
+        const cost = parseFloat(document.getElementById('prodCost').value) || 0;
+        const price = parseFloat(document.getElementById('prodPrice').value);
+
+        if (!name || isNaN(price)) {
+            showMessage('يرجى إدخال اسم المنتج وسعر البيع');
+            return;
+        }
+
+        const existing = products.find(p => p.name === name);
+        if (existing) {
+            existing.cost = cost;
+            existing.price = price;
+            showToast('تم تحديث سعر المنتج');
+        } else {
+            products.push({ id: makeId(), name, cost, price, createdAt: Date.now() });
+            showToast('تم حفظ المنتج محلياً');
+        }
+
+        saveData();
+        renderAll();
+        document.getElementById('prodName').value = '';
+        document.getElementById('prodCost').value = '';
+        document.getElementById('prodPrice').value = '';
+    }
+
+    function deleteProduct(id) {
+        showConfirm('هل تريد حذف هذا المنتج؟', () => {
+            products = products.filter(p => p.id !== id);
+            saveData();
+            renderAll();
+            showToast('تم حذف المنتج');
+        });
+    }
+
+    function addSale() {
+        const prodId = document.getElementById('saleProduct').value;
+        const prod = products.find(p => p.id === prodId);
+        const price = parseFloat(document.getElementById('salePrice').value);
+        const qty = parseInt(document.getElementById('saleQty').value, 10) || 1;
+        const type = document.getElementById('saleType').value;
+        const customer = document.getElementById('saleCustomer').value.trim();
+
+        if (!prod || isNaN(price)) {
+            showMessage('يرجى اختيار المنتج والتأكد من السعر');
+            return;
+        }
+        if (type === 'debt' && !customer) {
+            showMessage('يرجى إدخال اسم العميل لتسجيل الدين');
+            return;
+        }
+
+        const total = price * qty;
+        const date = new Date().toLocaleDateString('ar-EG');
+
+        sales.unshift({
+            id: makeId(),
+            prodName: prod.name,
+            qty,
+            total,
+            type,
+            customer: type === 'debt' ? customer : '',
+            date,
+            createdAt: Date.now()
+        });
+
+        if (type === 'debt') {
+            const existingDebt = debts.find(d => d.customer === customer);
+            if (existingDebt) {
+                existingDebt.amount += total;
+            } else {
+                debts.push({ id: makeId(), customer, amount: total, createdAt: Date.now() });
+            }
+        }
+
+        saveData();
+        renderAll();
+        document.getElementById('saleQty').value = 1;
+        document.getElementById('saleCustomer').value = '';
+        showToast('تم تسجيل عملية البيع وحفظها');
+    }
+
+    function deleteSale(id) {
+        showConfirm('حذف هذه الفاتورة؟', () => {
+            sales = sales.filter(s => s.id !== id);
+            saveData();
+            renderAll();
+            showToast('تم حذف الفاتورة');
+        });
+    }
+
+    function payDebt(id) {
+        const debt = debts.find(d => d.id === id);
+        if (!debt) return;
+        showPrompt('أدخل المبلغ المسدد من ' + debt.customer + ' (المتبقي: ' + debt.amount + '):', (val) => {
+            const payment = parseFloat(val);
+            if (isNaN(payment) || payment <= 0) return;
+            const remaining = debt.amount - payment;
+            if (remaining <= 0) {
+                debts = debts.filter(d => d.id !== debt.id);
+                showToast('تم تسديد كامل الدين للعميل ' + debt.customer);
+            } else {
+                debt.amount = remaining;
+                showToast('تم تسجيل الدفعة بنجاح');
+            }
+            saveData();
+            renderAll();
+        });
+    }
+
+    function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, ch => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+    }
+
+    function renderAll() {
+        const sortedProducts = [...products].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
+        const sortedSales = [...sales].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        const sortedDebts = [...debts].sort((a, b) => (b.amount || 0) - (a.amount || 0));
+
+        const select = document.getElementById('saleProduct');
+        const currentSelected = select.value;
+        select.innerHTML =
+            '<option value="">-- اختر المنتج --</option>' +
+            sortedProducts.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (${p.price})</option>`).join('');
+        if (sortedProducts.some(p => p.id === currentSelected)) {
+            select.value = currentSelected;
+        }
+
+        document.getElementById('productsTable').innerHTML = sortedProducts.length === 0
+            ? '<tr><td colspan="5" style="text-align:center; color:#64748b;">لا توجد منتجات مضافة بعد</td></tr>'
+            : sortedProducts.map(p => {
+                const profit = p.price - p.cost;
+                return `<tr>
+                    <td>${escapeHtml(p.name)}</td>
+                    <td>${p.cost}</td>
+                    <td><strong>${p.price}</strong></td>
+                    <td style="color:${profit >= 0 ? 'green' : 'red'}">${profit}</td>
+                    <td><button class="btn btn-danger btn-sm" onclick="deleteProduct('${escapeHtml(p.id)}')">حذف</button></td>
+                </tr>`;
+            }).join('');
+
+        document.getElementById('salesTable').innerHTML = sortedSales.length === 0
+            ? '<tr><td colspan="6" style="text-align:center; color:#64748b;">لا توجد مبيعات مسجلة</td></tr>'
+            : sortedSales.map(s => `<tr>
+                <td>${escapeHtml(s.prodName)}</td>
+                <td>${s.qty}</td>
+                <td><strong>${s.total}</strong></td>
+                <td><span class="badge ${s.type === 'cash' ? 'bg-cash' : 'bg-debt'}">${s.type === 'cash' ? 'نقدي' : 'دين: ' + escapeHtml(s.customer)}</span></td>
+                <td>${escapeHtml(s.date)}</td>
+                <td><button class="btn btn-danger btn-sm" onclick="deleteSale('${escapeHtml(s.id)}')">X</button></td>
+            </tr>`).join('');
+
+        document.getElementById('debtsTable').innerHTML = sortedDebts.length === 0
+            ? '<tr><td colspan="3" style="text-align:center; color:#64748b;">لا توجد ديون مسجلة</td></tr>'
+            : sortedDebts.map(d => `<tr>
+                <td>${escapeHtml(d.customer)}</td>
+                <td style="color:var(--danger); font-weight:bold;">${d.amount}</td>
+                <td><button class="btn btn-success btn-sm" onclick="payDebt('${escapeHtml(d.id)}')">تسديد</button></td>
+            </tr>`).join('');
+
+        const totalSales = sales.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
+        const totalDebts = debts.reduce((sum, d) => sum + (Number(d.amount) || 0), 0);
+        document.getElementById('statTotalSales').textContent = totalSales.toLocaleString();
+        document.getElementById('statCash').textContent = (totalSales - totalDebts).toLocaleString();
+        document.getElementById('statDebts').textContent = totalDebts.toLocaleString();
+    }
+
+    // Initialize app immediately without any login or cloud requirement
+    loadData();
+    renderAll();
+</script>
+</body>
+</html>
